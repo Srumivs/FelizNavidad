@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#070c1a">
+<meta name="robots" content="noindex, nofollow">
+<meta property="og:title" content="Una luz para ti">
+<meta property="og:description" content="Un pequeño detalle de Navidad.">
+<title>Una luz para ti</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2l3 11 11 3-11 3-3 11-3-11-11-3 11-3z' fill='%23f4d06f'/%3E%3C/svg%3E">
+<style>
+:root{
+  --noche:#070c1a; --oro:#f4d06f; --blanco:#fdfbf7; --lavanda:#b9aee6; --champan:#e9d9b8;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Cormorant Garamond",Georgia,serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --suave:cubic-bezier(.22,.7,.2,1);
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%;overflow:hidden;overscroll-behavior:none;background:var(--noche)}
+body{position:fixed;inset:0;color:var(--blanco);font-family:var(--sans);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none;-webkit-text-size-adjust:100%}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:1px solid var(--oro);outline-offset:4px;border-radius:999px}
+.pausa *{animation-play-state:paused!important}
+
+/* ---------- Trazo progresivo (todas las líneas SVG usan pathLength="1") ---------- */
+.trazo{fill:none;stroke:var(--oro);stroke-width:1.2;stroke-linecap:round;stroke-linejoin:round;
+  stroke-dasharray:1 1;stroke-dashoffset:1.01;opacity:0;
+  transition:stroke-dashoffset var(--dur,2s) var(--suave) var(--ret,0s), opacity .4s linear var(--ret,0s)}
+.dibujar .trazo{stroke-dashoffset:0;opacity:1}
+.velo{opacity:0;filter:blur(8px);transform:translateY(8px);
+  transition:opacity 1.4s var(--suave) var(--ret,0s),filter 1.4s var(--suave) var(--ret,0s),transform 1.4s var(--suave) var(--ret,0s)}
+.dibujar .velo{opacity:1;filter:blur(0);transform:none}
+.sin-transicion,.sin-transicion *{transition:none!important}
+
+/* ---------- Fase 1: cuenta regresiva ---------- */
+#marco{position:fixed;top:calc(env(safe-area-inset-top) + 10px);left:10px;width:calc(100% - 20px);
+  height:calc(100% - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom));pointer-events:none;overflow:visible}
+#marco .trazo{stroke-width:.8;--dur:3s}
+#intro{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;
+  padding:calc(env(safe-area-inset-top) + clamp(58px,9vh,84px)) 24px calc(env(safe-area-inset-bottom) + 24px);pointer-events:none;text-align:center}
+#intro button{pointer-events:auto}
+.antetitulo{font-size:11px;letter-spacing:.34em;text-transform:uppercase;color:var(--lavanda)}
+h1{font-family:var(--serif);font-weight:400;font-style:italic;font-size:clamp(28px,8.4vw,40px);margin-top:8px;color:var(--blanco)}
+#reloj{position:relative;width:min(84vw,44vh,370px);aspect-ratio:1;flex:none;
+  transition:transform 1.5s cubic-bezier(.7,0,.84,0),opacity 1.5s cubic-bezier(.7,0,.84,0)}
+#reloj svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.gira{transform-origin:100px 100px;animation:gira 38s linear infinite}
+.gira.inv{animation-duration:55s;animation-direction:reverse}
+@keyframes gira{to{transform:rotate(360deg)}}
+#digitos{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:clamp(8px,2.8vw,16px)}
+.unidad{width:clamp(46px,14vw,62px)}
+.unidad b{display:block;font-family:var(--serif);font-weight:400;font-size:clamp(30px,9.6vw,44px);font-variant-numeric:tabular-nums lining-nums;line-height:1.1}
+.unidad span{display:block;font-size:9px;letter-spacing:.24em;text-transform:uppercase;color:var(--champan);opacity:.7;margin-top:4px}
+.unidad b.cambia{animation:cambia .6s var(--suave)}
+@keyframes cambia{from{opacity:.15;filter:blur(4px);transform:translateY(-5px)}}
+#pie{width:100%;display:flex;flex-direction:column;align-items:center;gap:6px}
+#frase{min-height:3.2em;max-width:300px;font-family:var(--serif);font-style:italic;font-size:16px;line-height:1.5;color:var(--champan);
+  display:flex;align-items:center;justify-content:center}
+#frase span{animation:aparece 1.1s var(--suave) both}
+@keyframes aparece{from{opacity:0;filter:blur(7px);transform:translateY(6px)}}
+#juegos{display:flex;gap:clamp(18px,8vw,34px)}
+.juego{display:flex;flex-direction:column;align-items:center;gap:7px;width:66px;font-size:10px;letter-spacing:.14em;color:rgba(253,251,247,.65)}
+.juego svg{width:58px;height:58px;overflow:visible;transition:transform .5s var(--suave),filter .5s}
+.juego:active svg{transform:scale(.9)}
+.juego.brilla svg{filter:drop-shadow(0 0 9px var(--oro))}
+#pie{transition:opacity .8s var(--suave),filter .8s}
+.colapsa #pie{opacity:0;filter:blur(8px)}
+.colapsa .velo{opacity:0!important;filter:blur(10px)!important;transition-delay:0s!important}
+.colapsa .trazo{stroke-dashoffset:1.01!important;transition-duration:1.3s!important;transition-delay:0s!important}
+.oculto{visibility:hidden;pointer-events:none!important}
+.oculto *{pointer-events:none!important}
+
+/* ---------- Interruptor de sonido ---------- */
+#sonido{position:fixed;z-index:5;top:calc(env(safe-area-inset-top) + 20px);right:20px;display:flex;align-items:center;gap:8px;padding:10px 6px;font-size:10px;letter-spacing:.18em;color:rgba(253,251,247,.6)}
+#sonido i{width:30px;height:16px;border:1px solid rgba(244,208,111,.5);border-radius:99px;position:relative;transition:background .5s}
+#sonido i::after{content:"";position:absolute;top:2px;left:2px;width:10px;height:10px;border-radius:50%;background:var(--champan);transition:transform .5s var(--suave),box-shadow .5s}
+#sonido[aria-pressed="true"] i{background:rgba(244,208,111,.18)}
+#sonido[aria-pressed="true"] i::after{transform:translateX(14px);background:var(--oro);box-shadow:0 0 10px var(--oro)}
+
+/* ---------- Fase 2 y 3: universo ---------- */
+#universo{position:fixed;inset:0;pointer-events:none}
+#abrir{position:absolute;left:50%;top:46%;width:150px;height:150px;margin:-75px 0 0 -75px;border-radius:50%;pointer-events:auto;
+  background:radial-gradient(circle,rgba(7,12,26,.82) 0,rgba(7,12,26,.55) 45%,transparent 70%)}
+#abrir svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 0 6px rgba(244,208,111,.65))}
+#abrir span{position:absolute;left:50%;top:100%;transform:translateX(-50%);white-space:nowrap;font-family:var(--serif);font-style:italic;font-size:19px;text-shadow:0 0 12px var(--noche),0 0 4px var(--noche)}
+#abrir span.velo{transform:translate(-50%,8px)} .dibujar #abrir span.velo{transform:translate(-50%,0)}
+#abrir .halo{transform-origin:75px 75px;animation:respira 4.5s ease-in-out infinite}
+@keyframes respira{50%{transform:scale(1.07)}}
+#pie-universo{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 26px);text-align:center;font-size:11px;letter-spacing:.16em;color:rgba(253,251,247,.55)}
+#otra-vez{pointer-events:auto;font-size:11px;letter-spacing:.16em;color:var(--lavanda);padding:12px 18px;margin-top:4px}
+
+/* ---------- Carta ---------- */
+#modal{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;
+  padding:calc(env(safe-area-inset-top) + 18px) 18px calc(env(safe-area-inset-bottom) + 18px);
+  background:rgba(4,8,18,.55);opacity:0;visibility:hidden;transition:opacity .9s var(--suave),visibility 0s .9s}
+#modal.abierto{opacity:1;visibility:visible;transition:opacity .9s var(--suave)}
+#carta{position:relative;width:100%;max-width:430px;max-height:100%;display:flex;flex-direction:column;border-radius:22px;
+  background:linear-gradient(170deg,rgba(24,30,58,.86),rgba(10,15,34,.9));
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+  transform:translateY(24px) scale(.97);transition:transform 1.1s var(--suave)}
+.abierto #carta{transform:none}
+#borde{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+#borde .trazo{--dur:2.8s;--ret:.2s}
+#texto{overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;padding:30px 28px 8px;
+  font-family:var(--serif);font-size:clamp(16px,4.5vw,18px);line-height:1.65;scrollbar-width:none}
+#texto::-webkit-scrollbar{display:none}
+#texto h2{font-weight:400;font-style:italic;font-size:30px;color:var(--oro);text-align:center;margin-bottom:18px}
+#texto p{margin-bottom:14px}
+#texto .cierre{color:var(--champan);font-style:italic}
+#texto .firma{text-align:right;margin-top:18px;white-space:pre-line}
+#texto .w{opacity:0}
+.abierto #texto .w{animation:palabra 1.2s var(--suave) both;animation-delay:var(--d)}
+.abierto #texto.todo .w{animation:none;opacity:1}
+@keyframes palabra{from{opacity:0;filter:blur(6px)}to{opacity:1;filter:blur(0)}}
+#acciones{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:12px 16px 18px;font-size:12px}
+#acciones button{padding:11px 16px;border:1px solid rgba(244,208,111,.35);border-radius:99px}
+#acciones button+button{border-color:transparent;color:var(--lavanda)}
+
+@media (max-height:640px){
+  #intro{padding-top:calc(env(safe-area-inset-top) + 48px);padding-bottom:14px}
+  #reloj{width:min(74vw,39vh)}
+  .juego svg{width:46px;height:46px}
+  .unidad{width:42px}.unidad b{font-size:27px}
+  #frase{font-size:14px;min-height:3em}
+}
+</style>
+</head>
+<body>
+
+<canvas id="cielo" aria-hidden="true"></canvas>
+
+<svg id="marco" aria-hidden="true"><rect class="trazo" pathLength="1" x="1" y="1" rx="26" opacity=".5"/></svg>
+
+<button id="sonido" aria-pressed="false" aria-label="Sonido ambiental"><span>SONIDO</span><i></i></button>
+
+<!-- ================= FASE 1: CUENTA REGRESIVA ================= -->
+<main id="intro">
+  <header>
+    <p class="antetitulo velo" style="--ret:1.2s">Camino a la Navidad</p>
+    <h1 class="velo" style="--ret:1.6s" id="titulo"></h1>
+  </header>
+
+  <div id="reloj">
+    <svg viewBox="0 0 200 200" aria-hidden="true">
+      <circle class="trazo" pathLength="1" cx="100" cy="100" r="96" style="--dur:2.6s;stroke-width:.7" transform="rotate(-90 100 100)"/>
+      <g class="gira"><ellipse class="trazo" pathLength="1" cx="100" cy="100" rx="99" ry="66" style="--dur:3s;--ret:.5s;stroke:#b9aee6;stroke-width:.45"/><circle class="velo" style="--ret:3s" cx="199" cy="100" r="2.2" fill="#f4d06f"/></g>
+      <g class="gira inv"><ellipse class="trazo" pathLength="1" cx="100" cy="100" rx="64" ry="100" style="--dur:3s;--ret:.9s;stroke:#e9d9b8;stroke-width:.35"/><circle class="velo" style="--ret:3.4s" cx="100" cy="0" r="1.6" fill="#b9aee6"/></g>
+      <circle class="trazo" pathLength="1" cx="100" cy="100" r="88" style="--dur:2.4s;--ret:.3s;stroke-width:.3;stroke:#e9d9b8"/>
+    </svg>
+    <div id="digitos" role="timer">
+      <div class="unidad velo" style="--ret:2.1s"><b id="d">00</b><span>días</span></div>
+      <div class="unidad velo" style="--ret:2.3s"><b id="h">00</b><span>horas</span></div>
+      <div class="unidad velo" style="--ret:2.5s"><b id="m">00</b><span>min</span></div>
+      <div class="unidad velo" style="--ret:2.7s"><b id="s">00</b><span>seg</span></div>
+    </div>
+  </div>
+
+  <div id="pie">
+    <div id="frase" aria-live="polite"></div>
+    <div id="juegos">
+      <button class="juego" id="fugaz">
+        <svg viewBox="0 0 60 60" aria-hidden="true">
+          <circle class="trazo" pathLength="1" cx="30" cy="30" r="28" style="--ret:2.6s;stroke-width:.6"/>
+          <path class="trazo" pathLength="1" style="--ret:3s" d="M38 14l2.4 5.6 5.6 2.4-5.6 2.4-2.4 5.6-2.4-5.6-5.6-2.4 5.6-2.4z"/>
+          <path class="trazo" pathLength="1" style="--ret:3.4s" d="M30 27L15 44M34 33L24 45M25 25L16 34"/>
+        </svg><span class="velo" style="--ret:3.2s">Estrella</span>
+      </button>
+      <button class="juego" id="orbe">
+        <svg viewBox="0 0 60 60" aria-hidden="true">
+          <circle class="trazo" pathLength="1" cx="30" cy="30" r="28" style="--ret:2.9s;stroke-width:.6"/>
+          <circle class="trazo" pathLength="1" cx="30" cy="30" r="13" style="--ret:3.3s"/>
+          <path class="trazo" pathLength="1" style="--ret:3.7s" d="M22 29a8 8 0 0 1 7-7"/>
+        </svg><span class="velo" style="--ret:3.5s">Gracias</span>
+      </button>
+      <button class="juego" id="pulso">
+        <svg viewBox="0 0 60 60" aria-hidden="true">
+          <circle class="trazo" pathLength="1" cx="30" cy="30" r="28" style="--ret:3.2s;stroke-width:.6"/>
+          <circle class="trazo" pathLength="1" cx="30" cy="30" r="3" style="--ret:3.6s"/>
+          <circle class="trazo" pathLength="1" cx="30" cy="30" r="9" style="--ret:3.8s;stroke:#b9aee6"/>
+          <circle class="trazo" pathLength="1" cx="30" cy="30" r="16" style="--ret:4s;stroke-width:.7"/>
+        </svg><span class="velo" style="--ret:3.8s">Pulso</span>
+      </button>
+    </div>
+  </div>
+</main>
+
+<!-- ================= FASE 2 y 3: UNIVERSO ================= -->
+<section id="universo" class="oculto">
+  <button id="abrir" aria-label="Leer mensaje">
+    <svg viewBox="0 0 150 150" aria-hidden="true">
+      <circle class="trazo halo" pathLength="1" cx="75" cy="75" r="58" style="--dur:2.6s;stroke-width:.8"/>
+      <circle class="trazo" pathLength="1" cx="75" cy="75" r="68" style="--dur:3s;--ret:.4s;stroke:#b9aee6;stroke-width:.4"/>
+      <rect class="trazo" pathLength="1" x="45" y="54" width="60" height="42" rx="4" style="--dur:2s;--ret:.8s"/>
+      <path class="trazo" pathLength="1" d="M46 57L75 79L104 57" style="--dur:1.4s;--ret:2.2s"/>
+    </svg>
+    <span class="velo" style="--ret:2.6s">Leer mensaje</span>
+  </button>
+  <div id="pie-universo">
+    <p class="velo" style="--ret:3.2s">Arrastra para girar el cielo</p>
+    <button id="otra-vez" class="velo" style="--ret:3.6s">↺ Volver al primer trazo</button>
+  </div>
+</section>
+
+<!-- ================= CARTA ================= -->
+<div id="modal" role="dialog" aria-modal="true" aria-label="Mensaje de Navidad">
+  <article id="carta">
+    <svg id="borde" aria-hidden="true"><rect class="trazo" pathLength="1" x="1" y="1" rx="21"/></svg>
+    <div id="texto"></div>
+    <div id="acciones">
+      <button id="cerrar">Volver al universo</button>
+      <button id="reiniciar">Empezar de nuevo</button>
+    </div>
+  </article>
+</div>
+
+<script>
+"use strict";
+/* ╔══════════════════════════════════════════════════════════════╗
+   ║  PERSONALIZA AQUÍ                                            ║
+   ╚══════════════════════════════════════════════════════════════╝ */
+
+// 1) FECHA OBJETIVO (hora local del teléfono que abre la página)
+const FECHA_OBJETIVO = "2026-12-25T00:00:00";
+
+// 2) Título de la primera pantalla
+const TITULO = "Una luz para ti";
+
+// 3) FRASES DE LA ESFERA "Gracias" (salen en orden, una por toque)
+const FRASES_GRATITUD = [
+  "Gracias por las risas que nadie planeó.",
+  "Gracias por escuchar cuando hacía falta.",
+  "Gracias por los días sencillos.",
+  "Me alegra que hayamos coincidido.",
+  "Que este fin de año te trate con calma."
+];
+
+// 4) MENSAJE FINAL
+const MENSAJE = {
+  titulo: "Feliz Navidad",
+  saludo: "Hola:",              // puedes poner su nombre: "Hola, Sofi:"
+  parrafos: [
+    "Quería dejarte algo bonito en estas fechas, sin pedirte nada a cambio.",
+    "Gracias por lo que compartimos: las risas, las conversaciones largas y esos días normales que también fueron especiales.",
+    "Las cosas cambiaron, y está bien. Lo bueno que hubo sigue siendo bueno, y lo recuerdo con cariño.",
+    "Te deseo una Navidad tranquila, con gente que te quiera cerca, y un año nuevo lleno de cosas que te hagan bien."
+  ],
+  cierre: "No hace falta que respondas. Solo quería desearte paz.",
+  firma: "Con cariño"           // p. ej. "Con cariño,\nAlex"
+};
+
+/* ═══════════════ De aquí en adelante no necesitas tocar nada ═══════════════ */
+
+const $ = id => document.getElementById(id);
+const canvas = $("cielo"), ctx = canvas.getContext("2d", {alpha:false});
+const intro = $("intro"), reloj = $("reloj"), universo = $("universo"), marco = $("marco"), modal = $("modal"), texto = $("texto");
+const CALMA = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const TAU = Math.PI*2;
+const azar = (a,b) => a + Math.random()*(b-a);
+const lim = (v,a=0,b=1) => Math.max(a, Math.min(b,v));
+const salida = t => 1 - Math.pow(1-t,3);
+const vaiven = t => t<.5 ? 4*t*t*t : 1 - Math.pow(-2*t+2,3)/2;
+const vibrar = p => { try{ navigator.vibrate && navigator.vibrate(p); }catch(e){} };
+
+let W=0, H=0, DPR=1, CX=0, CY=0, R=0, fondo;
+let fase="cuenta", reloj_ms=0, inicioFase=0, cola=[], ultimo=0, raf=0;
+let polvo=[], ondas=[], chispas=[], fugaces=[], explosion=[], estrellas=[], convergen=[];
+let densidad=0;
+const vista = {rot:0, vel:0, inc:.62, incObj:.62, px:0, py:0};
+
+/* ---------- Pinceles de luz pre-renderizados (rápidos en móvil) ---------- */
+const COLORES = ["#fdfbf7","#f4d06f","#b9aee6","#e9d9b8"];
+function sprite(color){
+  const c=document.createElement("canvas"); c.width=c.height=64;
+  const g=c.getContext("2d"), r=g.createRadialGradient(32,32,0,32,32,32);
+  r.addColorStop(0,color); r.addColorStop(.18,color+"cc"); r.addColorStop(.45,color+"33"); r.addColorStop(1,color+"00");
+  g.fillStyle=r; g.fillRect(0,0,64,64); return c;
+}
+const LUZ = COLORES.map(sprite);
+function luz(i,x,y,radio,a){
+  if(a<=.004) return;
+  ctx.globalAlpha=Math.min(1,a); ctx.drawImage(LUZ[i],x-radio,y-radio,radio*2,radio*2);
+}
+
+/* ---------- Tamaño y DPR ---------- */
+function medir(){
+  const w=innerWidth, h=innerHeight;
+  DPR=Math.min(devicePixelRatio||1, 2);
+  const cambioAncho = w!==W;
+  W=w; H=h; CX=W/2; CY=H*.46; R=Math.min(W*.6, H*.37, 460);
+  canvas.width=Math.round(W*DPR); canvas.height=Math.round(H*DPR);
+  fondo=document.createElement("canvas"); fondo.width=canvas.width; fondo.height=canvas.height;
+  const g=fondo.getContext("2d");
+  g.fillStyle="#070c1a"; g.fillRect(0,0,fondo.width,fondo.height);
+  [[.15,.12,"rgba(96,82,160,.20)"],[.9,.7,"rgba(70,62,130,.18)"],[.5,.46,"rgba(120,96,60,.07)"]].forEach(([x,y,c])=>{
+    const r=g.createRadialGradient(x*fondo.width,y*fondo.height,0,x*fondo.width,y*fondo.height,fondo.width*.9);
+    r.addColorStop(0,c); r.addColorStop(1,"rgba(7,12,26,0)"); g.fillStyle=r; g.fillRect(0,0,fondo.width,fondo.height);
+  });
+  if(cambioAncho){ crearPolvo(); crearGalaxia(); }
+  const b=marco.getBoundingClientRect(), rm=marco.querySelector("rect");
+  rm.setAttribute("width",Math.max(0,b.width-2)); rm.setAttribute("height",Math.max(0,b.height-2));
+  medirBorde();
+}
+function medirBorde(){
+  const c=$("carta"), r=$("borde").querySelector("rect");
+  r.setAttribute("width",Math.max(0,c.offsetWidth-2)); r.setAttribute("height",Math.max(0,c.offsetHeight-2));
+}
+function crearPolvo(){
+  const n=Math.min(170, Math.round(W*H/2600));
+  polvo=Array.from({length:n},(_,i)=>({x:Math.random()*W, y:Math.random()*H, z:azar(.25,1), f:azar(0,TAU),
+    c: Math.random()<.18?1:(Math.random()<.2?2:0), umbral:i/n}));
+}
+
+/* ---------- Galaxia: estrellas por oleadas + brazos que se trazan ---------- */
+const BRAZOS=3, GIRO=3.7, ROLL=-.5;
+const gauss = () => (Math.random()+Math.random()+Math.random()-1.5)/1.5;
+function crearGalaxia(){
+  const n = CALMA ? 600 : Math.min(1500, Math.round(W*3.4));
+  estrellas=Array.from({length:n},(_,i)=>{
+    const enBrazo=i<n*.72, d=Math.pow(Math.random(), enBrazo?.8:.6);
+    const r=(.06+d*.98)*R;
+    const th=enBrazo ? (i%BRAZOS)*TAU/BRAZOS + GIRO*(r/R) + gauss()*.55*(1-d*.45) : azar(0,TAU);
+    const oleada=Math.min(4, Math.floor(d*5));
+    return {r, th, alto:gauss()*R*.03, c: Math.random()<.5?0:(Math.random()<.4?1:(Math.random()<.6?2:3)),
+      t: azar(.7,1.9), grande:Math.random()<.035, f:azar(0,TAU), nace:500+oleada*1000+Math.random()*1100};
+  });
+}
+function proyectar(r,th,alto=0){
+  const a=th+vista.rot, x=r*Math.cos(a), y=r*Math.sin(a)*vista.inc + alto;
+  const c=Math.cos(ROLL), s=Math.sin(ROLL);
+  return [CX + x*c - y*s + vista.px, CY + x*s + y*c + vista.py];
+}
+// Constelaciones (coordenadas relativas a la pantalla). La primera es un pequeño pino.
+const CONSTELACIONES=[
+  {nace:3200, p:[[.20,.10],[.14,.17],[.18,.17],[.11,.23],[.19,.23],[.19,.26],[.21,.26],[.21,.23],[.29,.23],[.22,.17],[.26,.17],[.20,.10]]},
+  {nace:4300, p:[[.62,.17],[.70,.13],[.77,.19],[.86,.15],[.91,.24]]},
+  {nace:5200, p:[[.09,.73],[.17,.78],[.28,.75],[.33,.82],[.24,.85]]},
+  {nace:6000, p:[[.66,.80],[.75,.73],[.84,.77],[.90,.70]]}
+];
+
+/* ---------- Efectos táctiles ---------- */
+function onda(x,y,max=80,c=1,dur=1100,ret=0){ ondas.push({x,y,max,c,dur,t:-ret}); }
+function chispear(x,y,n,fuerza=1,c){
+  for(let i=0;i<n && chispas.length<320;i++){
+    const a=azar(0,TAU), v=azar(.02,.14)*fuerza;
+    chispas.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t:0,dur:azar(600,1300),c:c??(Math.random()<.65?1:2),r:azar(2,6)});
+  }
+}
+function estrellaFugaz(){
+  const y0=azar(H*.07,H*.22), izq=Math.random()<.5;
+  fugaces.push({x0:izq?-20:W+20, y0, x1:izq?W*.92:W*.08, y1:y0+azar(H*.14,H*.24), t:0, dur:1700});
+}
+
+/* ---------- Línea de tiempo propia (se pausa junto con la pestaña) ---------- */
+const luego=(ms,fn)=>cola.push({en:reloj_ms+ms,fn});
+function cambiarFase(f){ fase=f; inicioFase=reloj_ms; }
+
+/* ---------- Fase 1 ---------- */
+let segAnterior=-1;
+function actualizarCuenta(){
+  const meta = new Date(FECHA_OBJETIVO).getTime();
+  const resta=Math.max(0, meta-Date.now()), seg=Math.ceil(resta/1000);
+  if(seg!==segAnterior){
+    segAnterior=seg;
+    const v={d:Math.floor(seg/86400), h:Math.floor(seg/3600)%24, m:Math.floor(seg/60)%60, s:seg%60};
+    for(const k in v){
+      const el=$(k), t=String(v[k]).padStart(2,"0");
+      if(el.textContent!==t){ el.textContent=t; el.classList.remove("cambia"); void el.offsetWidth; el.classList.add("cambia"); }
+    }
+  }
+  // Se espera a que termine el primer trazo antes de cerrar
+  if(resta===0 && reloj_ms-inicioFase>4200) colapsar();
+}
+function decir(t){ $("frase").innerHTML=""; const s=document.createElement("span"); s.textContent=t; $("frase").append(s); }
+function centro(el){ const b=el.getBoundingClientRect(); return [b.left+b.width/2, b.top+Math.min(b.height,b.width)/2]; }
+function destello(btn){ btn.classList.add("brilla"); luego(900,()=>btn.classList.remove("brilla")); }
+
+/* ---------- Fase 2: colapso → respiro → Big Bang ---------- */
+function colapsar(){
+  if(fase!=="cuenta") return;
+  cambiarFase("colapso"); vibrar(20);
+  const b=reloj.getBoundingClientRect(), ox=b.left+b.width/2, oy=b.top+b.height/2;
+  convergen=Array.from({length:CALMA?60:200},()=>{
+    const a=azar(0,TAU), r=b.width/2*azar(.85,1.15);
+    return {x:ox+Math.cos(a)*r, y:oy+Math.sin(a)*r, a, ret:azar(0,.3), c:Math.random()<.6?1:(Math.random()<.5?2:0)};
+  });
+  intro.classList.add("colapsa"); marco.classList.remove("dibujar");
+  reloj.style.transform=`translateY(${CY-oy}px) scale(.02) rotate(60deg)`; reloj.style.opacity="0";
+  sonido.subida();
+  luego(1600,()=>{ cambiarFase("respiro"); intro.classList.add("oculto"); });
+  luego(2500,estallar);
+}
+function estallar(){
+  cambiarFase("universo"); vibrar([40,60,90]); sonido.estallido();
+  const n=CALMA?250:1100, esc=Math.max(W,H)/800;
+  explosion=Array.from({length:n},()=>{
+    const a=azar(0,TAU), v=Math.pow(Math.random(),.6)*azar(.35,1.15)*esc;
+    return {x:CX,y:CY,vx:Math.cos(a)*v,vy:Math.sin(a)*v,dur:azar(1400,3800),c:Math.random()*4|0};
+  });
+  const M=Math.hypot(W,H)*.75;
+  onda(CX,CY,M,0,1800); onda(CX,CY,M*.8,1,2400,180); onda(CX,CY,M*.6,2,2900,420);
+  luego(4600,()=>{ universo.classList.remove("oculto"); void universo.offsetWidth; universo.classList.add("dibujar"); });
+}
+
+/* ---------- Dibujo ---------- */
+function cuadro(ahora){
+  raf=requestAnimationFrame(cuadro);
+  const dt=Math.min(50, ultimo? ahora-ultimo : 16); ultimo=ahora; reloj_ms+=dt;
+  for(let i=cola.length-1;i>=0;i--) if(cola[i] && cola[i].en<=reloj_ms){ const [e]=cola.splice(i,1); e.fn(); }
+  if(fase==="cuenta") actualizarCuenta();
+  const tf=reloj_ms-inicioFase;
+
+  ctx.setTransform(1,0,0,1,0,0); ctx.globalCompositeOperation="source-over"; ctx.globalAlpha=1;
+  ctx.drawImage(fondo,0,0); ctx.setTransform(DPR,0,0,DPR,0,0);
+  ctx.globalCompositeOperation="lighter";
+
+  // Polvo estelar que cobra densidad poco a poco
+  densidad=Math.min(1, densidad+dt/11000);
+  for(const p of polvo){
+    p.y+=p.z*dt*.009; p.x+=Math.sin(reloj_ms*.0003+p.f)*dt*.004*p.z;
+    if(p.y>H+6){ p.y=-6; p.x=Math.random()*W; }
+    const a=lim((densidad-p.umbral*.85)*6)*(.25+.55*p.z)*(.75+.25*Math.sin(reloj_ms*.0016*p.z+p.f));
+    luz(p.c, p.x+vista.px*p.z*.5, p.y+vista.py*p.z*.5, 1.2+p.z*2.8, a);
+  }
+
+  if(fase==="colapso"){
+    for(const p of convergen){
+      const k=Math.pow(lim((tf/1600-p.ret)/(1-p.ret)),3), giro=p.a+k*2.4;
+      const rx=(p.x-CX)*(1-k), ry=(p.y-CY)*(1-k), g=k*2.4, c=Math.cos(g), s=Math.sin(g);
+      luz(p.c, CX+rx*c-ry*s, CY+rx*s+ry*c, 3+k*3, lim(tf/500)*.8);
+    }
+    luz(1,CX,CY,10+50*Math.pow(lim(tf/1600),3),lim(tf/1600));
+  }
+  if(fase==="respiro"){
+    const k=lim(tf/900), latido=1+.25*Math.sin(tf*.025)*k;
+    luz(1,CX,CY,(60-42*vaiven(k))*latido,.9); luz(0,CX,CY,14*latido,1);
+  }
+  if(fase==="universo") dibujarUniverso(tf,dt);
+  dibujarEfectos(dt);
+  ctx.globalAlpha=1; ctx.globalCompositeOperation="source-over";
+}
+
+function dibujarUniverso(tf,dt){
+  // Inercia del giro
+  vista.vel*=Math.pow(.95,dt/16);
+  vista.rot+=vista.vel*dt/16 + dt*.000045;
+  vista.inc+=(vista.incObj-vista.inc)*Math.min(1,dt*.005);
+  if(!arrastre){ vista.px*=Math.pow(.96,dt/16); vista.py*=Math.pow(.96,dt/16); }
+
+  // Núcleo
+  const n=salida(lim(tf/2500));
+  luz(3,CX+vista.px,CY+vista.py,R*.55*n,.38*n); luz(1,CX+vista.px,CY+vista.py,R*.2*n,.6*n);
+
+  // Brazos luminosos: se trazan desde el centro
+  const p=vaiven(lim((tf-1400)/5200));
+  if(p>0){
+    ctx.lineCap="round";
+    for(let b=0;b<BRAZOS;b++){
+      const pasos=70, hasta=p*pasos;
+      ctx.beginPath(); let fin;
+      for(let i=0;i<=Math.ceil(hasta);i++){
+        const u=Math.min(i,hasta)/pasos, r=(.08+u*.95)*R;
+        fin=proyectar(r, b*TAU/BRAZOS + GIRO*(r/R));
+        i?ctx.lineTo(fin[0],fin[1]):ctx.moveTo(fin[0],fin[1]);
+      }
+      ctx.strokeStyle=COLORES[b===0?1:(b===1?2:3)];
+      ctx.globalAlpha=.07; ctx.lineWidth=7; ctx.stroke();
+      ctx.globalAlpha=.4; ctx.lineWidth=.8; ctx.stroke();
+      if(p<1) luz(0,fin[0],fin[1],9,.9);
+    }
+  }
+
+  // Estrellas por oleadas
+  for(let color=0;color<4;color++){
+    ctx.fillStyle=COLORES[color];
+    for(const e of estrellas){
+      if(e.c!==color) continue;
+      const k=lim((tf-e.nace)/1600); if(!k) continue;
+      const q=salida(k), [x,y]=proyectar(e.r*(.45+.55*q), e.th-(1-q)*.9, e.alto);
+      const a=q*(.55+.4*Math.sin(reloj_ms*.0018+e.f));
+      if(e.grande) luz(color,x,y,e.t*5,a+.2);
+      else { ctx.globalAlpha=a; ctx.fillRect(x-e.t/2,y-e.t/2,e.t,e.t); }
+    }
+  }
+
+  // Constelaciones: línea por línea
+  for(const c of CONSTELACIONES){
+    const avance=lim((tf-c.nace)/3200)*(c.p.length-1); if(avance<=0) continue;
+    const pt=i=>[c.p[i][0]*W+vista.px*1.6, c.p[i][1]*H+vista.py*1.6];
+    ctx.beginPath(); ctx.moveTo(...pt(0)); let punta=pt(0);
+    for(let i=1;i<c.p.length && i-1<avance;i++){
+      const a=pt(i-1), b=pt(i), k=lim(avance-(i-1));
+      punta=[a[0]+(b[0]-a[0])*k, a[1]+(b[1]-a[1])*k]; ctx.lineTo(...punta);
+    }
+    ctx.strokeStyle=COLORES[3]; ctx.lineWidth=.8; ctx.globalAlpha=.42; ctx.stroke();
+    for(let i=0;i<c.p.length && i<=avance;i++) luz(i%3?0:1, ...pt(i), 5.5, .85);
+    if(avance<c.p.length-1) luz(1,...punta,8,1);
+  }
+
+  // Restos del Big Bang
+  if(explosion.length){
+    const freno=Math.pow(.962,dt/16);
+    ctx.lineWidth=1.3;
+    for(let color=0;color<4;color++){
+      ctx.strokeStyle=COLORES[color]; ctx.globalAlpha=lim(1-(tf-700)/2800); ctx.beginPath();
+      for(const q of explosion){
+        if(q.c!==color || tf>q.dur) continue;
+        q.vx*=freno; q.vy*=freno; q.x+=q.vx*dt; q.y+=q.vy*dt;
+        ctx.moveTo(q.x,q.y); ctx.lineTo(q.x-q.vx*26-.8,q.y-q.vy*26);
+      }
+      ctx.stroke();
+    }
+    if(tf>3800) explosion=[];
+  }
+  // Destello inicial
+  if(tf<1300){
+    const k=1-tf/1300;
+    luz(0,CX,CY,Math.max(W,H)*(.25+salida(tf/1300)*.8),k*k*(CALMA?.35:1));
+  }
+}
+
+function dibujarEfectos(dt){
+  ctx.lineCap="round";
+  ondas=ondas.filter(o=>(o.t+=dt)<o.dur);
+  for(const o of ondas){
+    if(o.t<0) continue;
+    const k=o.t/o.dur;
+    ctx.strokeStyle=COLORES[o.c]; ctx.globalAlpha=(1-k)*.7; ctx.lineWidth=.6+(1-k)*1.8;
+    ctx.beginPath(); ctx.arc(o.x,o.y,salida(k)*o.max,0,TAU); ctx.stroke();
+  }
+  chispas=chispas.filter(s=>(s.t+=dt)<s.dur);
+  for(const s of chispas){
+    s.x+=s.vx*dt; s.y+=s.vy*dt; s.vx*=.97; s.vy=s.vy*.97+.0006;
+    luz(s.c,s.x,s.y,s.r,1-s.t/s.dur);
+  }
+  fugaces=fugaces.filter(f=>(f.t+=dt)<f.dur);
+  for(const f of fugaces){
+    const k=f.t/f.dur;
+    const pos=u=>[f.x0+(f.x1-f.x0)*u, f.y0+(f.y1-f.y0)*u - Math.sin(u*Math.PI)*H*.05];
+    const cabeza=vaiven(lim(k*1.35)), cola_=vaiven(lim(k*1.35-.35));
+    let ant=pos(cola_);
+    ctx.strokeStyle=COLORES[1];
+    for(let i=1;i<=24;i++){
+      const s=pos(cola_+(cabeza-cola_)*i/24);
+      ctx.globalAlpha=i/24*(1-lim((k-.75)*4)); ctx.lineWidth=i/24*2.4;
+      ctx.beginPath(); ctx.moveTo(...ant); ctx.lineTo(...s); ctx.stroke(); ant=s;
+    }
+    luz(0,...ant,13,1-lim((k-.7)*3.3));
+  }
+}
+
+/* ---------- Sonido ambiental sintetizado (apagado por defecto) ---------- */
+const sonido={
+  ac:null, maestro:null, activo:false, campanas:0,
+  iniciar(){
+    const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return false;
+    const ac=this.ac=new AC(), m=this.maestro=ac.createGain(); m.gain.value=0; m.connect(ac.destination);
+    [146.83,220,293.66,369.99,440].forEach((f,i)=>{
+      const o=ac.createOscillator(), g=ac.createGain(), lfo=ac.createOscillator(), lg=ac.createGain();
+      o.frequency.value=f; o.detune.value=azar(-4,4); g.gain.value=.05/(1+i*.35);
+      lfo.frequency.value=.04+i*.023; lg.gain.value=g.gain.value*.7;
+      lfo.connect(lg).connect(g.gain); o.connect(g).connect(m); o.start(); lfo.start();
+    });
+    return true;
+  },
+  alternar(){
+    if(!this.ac && !this.iniciar()) return false;
+    this.activo=!this.activo; this.ac.resume();
+    this.maestro.gain.setTargetAtTime(this.activo?1:0, this.ac.currentTime, this.activo?.9:.2);
+    clearInterval(this.campanas);
+    if(this.activo){
+      this.nota(880);
+      this.campanas=setInterval(()=>{ if(!document.hidden) this.nota([587.33,739.99,880,987.77,1174.66][Math.random()*5|0],.035); },3400);
+    }
+    return this.activo;
+  },
+  nota(f,vol=.09,dur=2.4,destino=0){
+    if(!this.activo) return;
+    const ac=this.ac, t=ac.currentTime, o=ac.createOscillator(), g=ac.createGain();
+    o.frequency.setValueAtTime(f,t); if(destino) o.frequency.exponentialRampToValueAtTime(destino,t+dur);
+    g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(vol,t+.02); g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+    o.connect(g).connect(this.maestro); o.start(t); o.stop(t+dur+.05);
+  },
+  subida(){ this.nota(110,.14,2.4,440); },
+  estallido(){ this.nota(130,.28,3.5,45); [587.33,880,1174.66,1479.98].forEach((f,i)=>setTimeout(()=>this.nota(f,.07,4),i*140)); }
+};
+
+/* ---------- Carta ---------- */
+function escribirCarta(){
+  texto.textContent=""; let t=1.1;
+  const bloque=(tag,cadena,clase)=>{
+    const el=document.createElement(tag); if(clase) el.className=clase;
+    cadena.split(/( |\n)/).forEach(parte=>{
+      if(parte===" "||parte==="\n"){ el.append(parte); return; }
+      const s=document.createElement("span"); s.className="w"; s.textContent=parte;
+      s.style.setProperty("--d",t.toFixed(2)+"s"); el.append(s);
+      t+=.17 + (/[.:!?]$/.test(parte)?.35:0);
+    });
+    texto.append(el); t+=.45;
+  };
+  bloque("h2",MENSAJE.titulo); bloque("p",MENSAJE.saludo);
+  MENSAJE.parrafos.forEach(p=>bloque("p",p));
+  bloque("p",MENSAJE.cierre,"cierre"); bloque("p",MENSAJE.firma,"firma");
+}
+let tocoCarta=false;
+function abrirCarta(){
+  escribirCarta(); texto.classList.remove("todo"); tocoCarta=false;
+  modal.classList.add("abierto"); texto.scrollTop=0; medirBorde();
+  $("borde").classList.add("dibujar");
+  // Acompaña la lectura si la carta no cabe entera
+  const seguir=()=>{
+    if(!modal.classList.contains("abierto") || tocoCarta || texto.classList.contains("todo")) return;
+    const visibles=[...texto.querySelectorAll(".w")].filter(w=>+getComputedStyle(w).opacity>.3), u=visibles.pop();
+    if(u){
+      const sobra=u.getBoundingClientRect().bottom - texto.getBoundingClientRect().bottom + 40;
+      if(sobra>0) texto.scrollBy({top:sobra,behavior:"smooth"});
+    }
+    luego(700,seguir);
+  };
+  luego(2000,seguir);
+}
+function cerrarCarta(){ modal.classList.remove("abierto"); $("borde").classList.remove("dibujar"); }
+
+/* ---------- Inicio y reinicio ---------- */
+function empezar(){
+  cola=[]; ondas=[]; chispas=[]; fugaces=[]; explosion=[]; convergen=[];
+  densidad=0; segAnterior=-1;
+  Object.assign(vista,{rot:0,vel:0,inc:.62,incObj:.62,px:0,py:0});
+  cerrarCarta();
+  const todo=[intro,universo,marco];
+  todo.forEach(e=>{ e.classList.add("sin-transicion"); e.classList.remove("dibujar","colapsa"); });
+  universo.classList.add("oculto"); intro.classList.remove("oculto");
+  reloj.style.transform=""; reloj.style.opacity=""; $("frase").textContent="";
+  void document.body.offsetWidth;
+  todo.forEach(e=>e.classList.remove("sin-transicion"));
+  cambiarFase("cuenta"); actualizarCuenta();
+  luego(60,()=>{ marco.classList.add("dibujar"); intro.classList.add("dibujar"); });
+}
+
+/* ---------- Interacción ---------- */
+let arrastre=null;
+addEventListener("pointerdown",e=>{
+  if(modal.classList.contains("abierto")) return;
+  if(e.target.closest("button")){ onda(e.clientX,e.clientY,54,1,900); chispear(e.clientX,e.clientY,8,.8); vibrar(8); return; }
+  arrastre={id:e.pointerId,x:e.clientX,y:e.clientY};
+  onda(e.clientX,e.clientY,70,2); chispear(e.clientX,e.clientY,10); vibrar(6);
+});
+addEventListener("pointermove",e=>{
+  if(!arrastre || e.pointerId!==arrastre.id) return;
+  const dx=e.clientX-arrastre.x, dy=e.clientY-arrastre.y;
+  arrastre.x=e.clientX; arrastre.y=e.clientY;
+  chispear(e.clientX,e.clientY,2,.45);
+  if(fase==="universo"){
+    vista.vel=lim(vista.vel*.6+dx*.0028,-.09,.09);
+    vista.incObj=lim(vista.incObj+dy*.0022,.3,.95);
+    vista.px=lim(vista.px+dx*.08,-18,18); vista.py=lim(vista.py+dy*.08,-18,18);
+  }
+});
+const soltar=e=>{ if(arrastre && e.pointerId===arrastre.id) arrastre=null; };
+addEventListener("pointerup",soltar); addEventListener("pointercancel",soltar);
+
+let iFrase=0;
+$("fugaz").onclick=e=>{ destello(e.currentTarget); estrellaFugaz(); decir("Pide algo bonito para ti."); sonido.nota(1318.5,.07,1.8,659); };
+$("orbe").onclick=e=>{
+  destello(e.currentTarget); const [x,y]=centro(e.currentTarget);
+  [50,85,125].forEach((r,i)=>onda(x,y,r,[1,3,2][i],1800,i*220));
+  decir(FRASES_GRATITUD[iFrase++%FRASES_GRATITUD.length]); sonido.nota(587.33); sonido.nota(880,.05);
+};
+$("pulso").onclick=e=>{
+  destello(e.currentTarget); const [x,y]=centro(e.currentTarget);
+  chispear(x,y,70,2.2); onda(x,y,W*.7,2,1600); decir("Desliza el dedo por el cielo."); sonido.nota(440,.1,2,880);
+};
+$("sonido").onclick=e=>e.currentTarget.setAttribute("aria-pressed",sonido.alternar());
+$("abrir").onclick=()=>{ sonido.nota(880); sonido.nota(1174.66,.06,3); abrirCarta(); };
+$("cerrar").onclick=cerrarCarta;
+$("reiniciar").onclick=empezar;
+$("otra-vez").onclick=empezar;
+texto.addEventListener("pointerdown",()=>tocoCarta=true);
+texto.addEventListener("click",()=>texto.classList.add("todo"));   // tocar la carta muestra todo
+addEventListener("keydown",e=>{ if(e.key==="Escape") cerrarCarta(); });
+
+// Evita zoom y rebotes accidentales
+["gesturestart","gesturechange","dblclick","contextmenu"].forEach(t=>document.addEventListener(t,e=>e.preventDefault()));
+document.addEventListener("touchmove",e=>{ if(e.touches.length>1 || !e.target.closest("#texto")) e.preventDefault(); },{passive:false});
+
+// Pausa total cuando la pestaña no está visible
+document.addEventListener("visibilitychange",()=>{
+  document.body.classList.toggle("pausa",document.hidden);
+  if(document.hidden){ cancelAnimationFrame(raf); raf=0; arrastre=null; sonido.ac && sonido.ac.suspend(); }
+  else if(!raf){ ultimo=0; raf=requestAnimationFrame(cuadro); sonido.activo && sonido.ac.resume(); }
+});
+
+addEventListener("resize",medir);
+$("titulo").textContent=TITULO;
+medir(); empezar(); raf=requestAnimationFrame(cuadro);
+</script>
+</body>
+</html>
